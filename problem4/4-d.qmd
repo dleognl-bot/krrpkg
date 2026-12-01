@@ -1,0 +1,101 @@
+---
+title: "Problem 4"
+author: "이수현"
+format:
+  html:
+    embed-resources: true
+engine: knitr
+---
+
+```{r}
+library(reticulate)
+library(ggplot2)
+
+Sys.setenv(RETICULATE_PYTHON = "managed")
+py_require(c("pandas", "scikit-learn"))
+
+data(iris)
+
+set.seed(1)
+
+n = nrow(iris)
+
+train_index = sample(1:n, size = 0.7 * n)
+
+train = iris[train_index, ]
+test = iris[-train_index, ]
+
+dim(train)
+dim(test)
+
+write.csv(train, "train.csv", row.names = FALSE)
+write.csv(test, "test.csv", row.names = FALSE)
+```
+
+```{python}
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
+
+train = pd.read_csv("train.csv")
+test = pd.read_csv("test.csv")
+
+X_train = train.drop(columns=["Species"])
+y_train = train["Species"]
+
+X_test = test.drop(columns=["Species"])
+y_test = test["Species"]
+
+model = RandomForestClassifier(
+    n_estimators=100,
+    random_state=1
+)
+
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+
+print(y_pred)
+```
+
+```{r}
+actual = test$Species
+predicted = as.vector(py$y_pred)
+
+cm = table(Actual = actual,
+           Predicted = predicted)
+
+print(cm)
+
+accuracy = mean(actual == predicted)
+
+print(accuracy)
+```
+
+```{r}
+cm_df = as.data.frame(cm)
+
+ggplot(cm_df, aes(x = Predicted, y = Actual)) +
+    geom_point(aes(size = Freq), color = "blue") +
+    labs(title = "Confusion Matrix",
+         x = "Predicted Species",
+         y = "Actual Species",
+         size = "Count") +
+    theme_minimal()
+```
+
+```{python}
+import sys
+import sklearn
+
+print("Python:", sys.version)
+print("pandas:", pd.__version__)
+print("scikit-learn:", sklearn.__version__)
+```
+
+```{r}
+R.version.string
+
+packageVersion("reticulate")
+packageVersion("ggplot2")
+packageVersion("knitr")
+```
